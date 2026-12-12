@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HandoffMind — Agents That Remember Together (ContextCon)</title>
+<style>body{font-family:system-ui;background:#0d1117;color:#e6edf3;margin:0;padding:24px}.sub{color:#8b949e}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}.card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px}button{background:#238636;color:#fff;border:0;border-radius:9px;padding:9px 14px;cursor:pointer}input,select{width:100%;background:#0d1117;color:#fff;border:1px solid #30363d;border-radius:8px;padding:8px;margin:6px 0}li{margin:6px 0}.trace{font-size:13px;color:#8b949e}</style></head>
+<body><h1>HandoffMind</h1><p class="sub">ContextCon theme: Agentic support. Agent A resolves a ticket and writes the promise + decision trace into shared memory (Meko context layer in production; local engine in this demo). Agent B, in a brand-new session, retrieves it before replying — no re-asking the customer.</p>
+<div class="grid">
+<section class="card"><h2>Agent A — intake</h2><label>Customer</label><input id="cust" value="Vera"><label>Order</label><input id="order" value="A17"><label>Promise made</label><input id="promise" value="Refund of $42 within 3 business days"><button onclick="store()">Resolve &amp; write to shared memory</button><p id="aOut"></p></section>
+<section class="card"><h2>Agent B — new session</h2><label>Customer asks about order</label><input id="ask" value="A17"><button onclick="recall()">Retrieve context &amp; reply</button><p id="bOut"></p></section>
+<section class="card"><h2>Shared memory + decision traces</h2><ul id="mem"></ul></section>
+</div>
+<script>
+// Demo engine mirrors the Meko datapack contract: governed, isolated per project,
+// every write carries a decision trace (who, why, source). Production swaps
+// store()/recall() for the single Meko MCP endpoint — see README.
+const datapack=[];
+function store(){const e={id:"mem-"+(datapack.length+1),customer:cust.value,order:order.value,promise:promise.value,
+trace:`Agent A · source: ticket #${order.value} · reason: goodwill refund approved under policy R-3 · ${new Date().toISOString()}`};
+datapack.push(e);aOut.textContent=`Stored ${e.id}. Agent A session closed.`;render()}
+function recall(){const e=datapack.find(x=>x.order===ask.value.trim());
+bOut.textContent=e?`Hi ${e.customer}, following up on order ${e.order}: as promised, ${e.promise.toLowerCase()}. (Retrieved ${e.id} — customer was not asked to repeat anything.)`
+:"No shared memory for that order yet — Agent B would ask for details (the failure mode HandoffMind removes)."}
+function render(){mem.innerHTML=datapack.map(e=>`<li><b>${e.id}</b> ${e.customer} / ${e.order}: ${e.promise}<br><span class="trace">${e.trace}</span></li>`).join("")||"<li>Empty</li>"}
+render();
+</script></body></html>
